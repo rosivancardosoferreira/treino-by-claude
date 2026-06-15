@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#101114">
+<title>Meu Treino</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#101114;
+  --surface:#1A1C22;
+  --surface-2:#23262E;
+  --line:rgba(255,255,255,.08);
+  --line-2:rgba(255,255,255,.14);
+  --text:#F2F3F5;
+  --muted:#9A9DA6;
+  --faint:#6B7078;
+  --accent:#FF4B33;
+  --accent-soft:rgba(255,75,51,.14);
+  --done:#2FD27D;
+  --done-soft:rgba(47,210,125,.15);
+  --shadow:0 10px 30px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased}
+body{min-height:100dvh}
+.app{max-width:460px;margin:0 auto;min-height:100dvh;position:relative;overflow:hidden;
+  background:var(--bg)}
+
+/* generic */
+button{font-family:inherit;border:none;background:none;color:inherit;cursor:pointer}
+.disp{font-family:'Anton',Impact,sans-serif;font-weight:400;letter-spacing:.5px;text-transform:uppercase}
+
+/* screens */
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;
+  padding:0 0 calc(28px + env(safe-area-inset-bottom));
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
+  opacity:0;transform:translateX(24px);pointer-events:none;
+  transition:opacity .28s ease,transform .28s ease}
+.screen.active{opacity:1;transform:none;pointer-events:auto;position:relative}
+.screen.back-exit{transform:translateX(24px)}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg),var(--bg) 70%,transparent);
+  padding:calc(16px + env(safe-area-inset-top)) 20px 12px;display:flex;align-items:center;gap:14px}
+.back{width:42px;height:42px;flex:0 0 42px;border-radius:13px;background:var(--surface);
+  display:flex;align-items:center;justify-content:center;border:1px solid var(--line)}
+.back:active{background:var(--surface-2)}
+.back svg{width:20px;height:20px}
+
+/* ---- screen 1: week ---- */
+.hero{padding:8px 24px 18px}
+.hero .kicker{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:2px;text-transform:uppercase}
+.hero h1{font-size:40px;line-height:.95;margin:6px 0 0}
+.weekcard{margin:6px 20px 22px;background:var(--surface);border:1px solid var(--line);
+  border-radius:22px;padding:20px 22px;box-shadow:var(--shadow)}
+.weekcard .row{display:flex;align-items:flex-end;justify-content:space-between}
+.weekcard .big{font-size:54px;line-height:.85}
+.weekcard .big span{color:var(--faint);font-size:26px}
+.weekcard .label{color:var(--muted);font-size:13px;font-weight:600;text-align:right;line-height:1.3}
+.weekcard .label b{display:block;color:var(--text);font-size:15px}
+.bar{height:10px;border-radius:99px;background:var(--surface-2);margin-top:16px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;background:var(--accent);width:0;
+  transition:width .5s cubic-bezier(.2,.7,.2,1)}
+.bar.full>i{background:var(--done)}
+
+.daylist{padding:0 20px;display:flex;flex-direction:column;gap:12px}
+.daycard{display:flex;align-items:center;gap:16px;background:var(--surface);
+  border:1px solid var(--line);border-radius:20px;padding:16px 16px;text-align:left;width:100%;
+  transition:transform .12s ease,border-color .2s}
+.daycard:active{transform:scale(.985);border-color:var(--line-2)}
+.badge{flex:0 0 56px;height:56px;border-radius:16px;background:var(--accent-soft);
+  color:var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.badge .t{font-size:11px;font-weight:800;letter-spacing:1px;opacity:.8;margin-bottom:-2px}
+.badge .l{font-size:26px}
+.daycard.done .badge{background:var(--done-soft);color:var(--done)}
+.dc-main{flex:1;min-width:0}
+.dc-main .d{font-size:18px;font-weight:800}
+.dc-main .s{color:var(--muted);font-size:13px;font-weight:500;margin-top:2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dc-main .mini{height:6px;border-radius:99px;background:var(--surface-2);margin-top:10px;overflow:hidden}
+.dc-main .mini>i{display:block;height:100%;background:var(--accent);width:0;transition:width .4s}
+.daycard.done .mini>i{background:var(--done)}
+.dc-count{flex:0 0 auto;color:var(--faint);font-size:12px;font-weight:700;text-align:right}
+.dc-count b{display:block;font-size:16px;color:var(--text)}
+.daycard.done .dc-count b{color:var(--done)}
+
+.foot{padding:26px 24px 0;text-align:center;color:var(--faint);font-size:12px;line-height:1.6}
+.reset{margin-top:10px;color:var(--muted);font-size:12px;font-weight:600;
+  border:1px solid var(--line);border-radius:99px;padding:8px 16px}
+.reset:active{background:var(--surface)}
+
+/* ---- screen 2: day ---- */
+.dayhead{padding:2px 24px 18px}
+.dayhead .kicker{color:var(--accent);font-weight:700;font-size:12px;letter-spacing:2px;text-transform:uppercase}
+.dayhead h2{font-size:34px;line-height:.95;margin:6px 0 0}
+.dayhead .sub{color:var(--muted);font-size:14px;font-weight:600;margin-top:8px}
+.sectitle{padding:6px 24px 8px;color:var(--faint);font-size:12px;font-weight:800;
+  letter-spacing:1.5px;text-transform:uppercase;display:flex;align-items:center;gap:8px;margin-top:8px}
+.sectitle::after{content:"";flex:1;height:1px;background:var(--line)}
+
+.exlist{padding:0 20px;display:flex;flex-direction:column;gap:10px}
+.exrow{display:flex;align-items:center;gap:14px;background:var(--surface);
+  border:1px solid var(--line);border-radius:18px;padding:13px 14px;width:100%;text-align:left;
+  transition:transform .12s ease}
+.exrow:active{transform:scale(.985)}
+.exrow.done{background:linear-gradient(var(--done-soft),var(--done-soft)),var(--surface)}
+.check{flex:0 0 30px;width:30px;height:30px;border-radius:50%;border:2px solid var(--line-2);
+  display:flex;align-items:center;justify-content:center;transition:.15s}
+.check svg{width:16px;height:16px;opacity:0;transform:scale(.5);transition:.18s;color:#0c2a18}
+.exrow.done .check{background:var(--done);border-color:var(--done)}
+.exrow.done .check svg{opacity:1;transform:none}
+.ex-main{flex:1;min-width:0}
+.ex-main .n{font-size:15.5px;font-weight:700;line-height:1.25}
+.exrow.done .ex-main .n{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--faint)}
+.ex-main .m{color:var(--muted);font-size:12.5px;font-weight:600;margin-top:3px}
+.ex-thumb{flex:0 0 46px;width:46px;height:46px;border-radius:12px;background:var(--surface-2);
+  display:flex;align-items:center;justify-content:center;color:var(--accent)}
+.ex-thumb svg{width:40px;height:40px}
+.chev{flex:0 0 auto;color:var(--faint)}
+
+/* ---- screen 3: exercise ---- */
+.ex-illu{margin:4px 20px 0;background:var(--surface);border:1px solid var(--line);border-radius:22px;
+  padding:14px;box-shadow:var(--shadow)}
+.ex-illu .frame{background:var(--surface-2);border-radius:14px;aspect-ratio:13/9;
+  display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ex-illu .frame svg{width:90%;height:90%}
+.ex-illu .cap{text-align:center;color:var(--faint);font-size:11px;font-weight:600;
+  letter-spacing:.5px;margin-top:10px;text-transform:uppercase}
+.ex-detail{padding:20px 24px 0}
+.ex-detail .kicker{color:var(--accent);font-weight:700;font-size:12px;letter-spacing:1.5px;text-transform:uppercase}
+.ex-detail h2{font-size:28px;line-height:1.05;margin:7px 0 0}
+.stats{display:flex;gap:10px;margin:18px 0 6px;flex-wrap:wrap}
+.stat{flex:1;min-width:90px;background:var(--surface);border:1px solid var(--line);
+  border-radius:16px;padding:14px 16px}
+.stat .v{font-size:24px;line-height:1}
+.stat .k{color:var(--muted);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-top:6px}
+.howto{margin-top:18px}
+.howto h3{font-size:13px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;
+  color:var(--faint);margin:0 0 12px}
+.howto ol{margin:0;padding:0;list-style:none;counter-reset:step}
+.howto li{counter-increment:step;position:relative;padding:0 0 16px 40px;color:#D6D8DC;
+  font-size:14.5px;line-height:1.5}
+.howto li::before{content:counter(step);position:absolute;left:0;top:-2px;width:26px;height:26px;
+  border-radius:9px;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:13px;
+  display:flex;align-items:center;justify-content:center}
+.howto li.warn::before{content:"!";background:var(--accent);color:#fff}
+.howto li:last-child{padding-bottom:0}
+
+.cta-wrap{position:sticky;bottom:0;margin-top:24px;padding:14px 20px calc(16px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,var(--bg) 28%)}
+.cta{width:100%;padding:17px;border-radius:18px;background:var(--accent);color:#fff;
+  font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;
+  transition:.15s;box-shadow:0 8px 22px rgba(255,75,51,.3)}
+.cta:active{transform:scale(.98)}
+.cta.done{background:var(--done);box-shadow:0 8px 22px rgba(47,210,125,.28)}
+.cta svg{width:20px;height:20px}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- SCREEN 1 -->
+  <section class="screen active" id="s-week">
+    <div class="hero">
+      <div class="kicker">Plano semanal</div>
+      <h1 class="disp">Meu Treino</h1>
+    </div>
+    <div class="weekcard">
+      <div class="row">
+        <div class="big disp" id="weekDone">0<span id="weekTotal">/0</span></div>
+        <div class="label">exercícios<b id="weekPct">0% da semana</b></div>
+      </div>
+      <div class="bar" id="weekBar"><i></i></div>
+    </div>
+    <div class="daylist" id="daylist"></div>
+    <div class="foot">
+      Os checks ficam salvos neste aparelho e <b>zeram automaticamente</b> toda segunda.
+      <br><button class="reset" id="resetBtn">Reiniciar a semana agora</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 2 -->
+  <section class="screen" id="s-day">
+    <div class="topbar"><button class="back" data-back="week" aria-label="Voltar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button></div>
+    <div class="dayhead">
+      <div class="kicker" id="dayKicker">Treino</div>
+      <h2 class="disp" id="dayName">—</h2>
+      <div class="sub" id="daySub">—</div>
+    </div>
+    <div class="sectitle">Musculação</div>
+    <div class="exlist" id="exlist"></div>
+    <div class="sectitle">Cardio</div>
+    <div class="exlist" id="cardiolist"></div>
+  </section>
+
+  <!-- SCREEN 3 -->
+  <section class="screen" id="s-ex">
+    <div class="topbar"><button class="back" data-back="day" aria-label="Voltar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button></div>
+    <div class="ex-illu"><div class="frame" id="exArt"></div><div class="cap">Como executar</div></div>
+    <div class="ex-detail">
+      <div class="kicker" id="exKicker">Exercício</div>
+      <h2 id="exName">—</h2>
+      <div class="stats">
+        <div class="stat"><div class="v disp" id="exSeries">—</div><div class="k">Séries</div></div>
+        <div class="stat"><div class="v disp" id="exReps">—</div><div class="k">Repetições</div></div>
+      </div>
+      <div class="howto"><h3>Passo a passo</h3><ol id="exSteps"></ol></div>
+    </div>
+    <div class="cta-wrap"><button class="cta" id="exCta">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+      <span>Marcar como feito</span></button></div>
+  </section>
+</div>
+
+<script>
+/* ================= ILLUSTRATIONS (SVG diagramas) ================= */
+const C={fig:"#EDEEF0",eq:"#565B66",seat:"#3A3E46",ac:"#FF4B33"};
+function svg(inner){return `<svg viewBox="0 0 260 180" xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`}
+const arrow=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C.ac}" stroke-width="6"/><path d="M${x2-7} ${y2-7} L${x2} ${y2} L${x2-7} ${y2+7}" stroke="${C.ac}" stroke-width="6" transform="rotate(${Math.atan2(y2-y1,x2-x1)*180/Math.PI} ${x2} ${y2})"/>`;
+const ground=`<line x1="20" y1="160" x2="240" y2="160" stroke="${C.eq}" stroke-width="3"/>`;
+
+const ART={
+  supino: svg(`${ground}
+    <line x1="60" y1="160" x2="60" y2="120" stroke="${C.seat}" stroke-width="6"/><rect x="48" y="118" width="24" height="14" rx="3" fill="${C.seat}"/>
+    <line x1="60" y1="118" x2="60" y2="60" stroke="${C.seat}" stroke-width="6"/>
+    <circle cx="78" cy="70" r="12" stroke="${C.fig}" stroke-width="7"/>
+    <line x1="78" y1="82" x2="84" y2="120" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="80" y1="92" x2="150" y2="98" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="84" y1="120" x2="120" y2="130" stroke="${C.fig}" stroke-width="8"/><line x1="120" y1="130" x2="150" y2="150" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="150" y1="80" x2="150" y2="120" stroke="${C.eq}" stroke-width="6"/><circle cx="150" cy="98" r="9" fill="${C.eq}"/>
+    ${arrow(165,98,205,98)}`),
+
+  pecdeck: svg(`${ground}
+    <line x1="130" y1="160" x2="130" y2="118" stroke="${C.seat}" stroke-width="6"/><rect x="116" y="116" width="28" height="14" rx="3" fill="${C.seat}"/>
+    <circle cx="130" cy="64" r="12" stroke="${C.fig}" stroke-width="7"/>
+    <line x1="130" y1="76" x2="130" y2="116" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="130" y1="86" x2="80" y2="74" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="130" y1="86" x2="180" y2="74" stroke="${C.fig}" stroke-width="8"/>
+    <circle cx="78" cy="74" r="8" fill="${C.eq}"/><circle cx="182" cy="74" r="8" fill="${C.eq}"/>
+    ${arrow(92,70,118,82)}${arrow(168,70,142,82)}`),
+
+  triceps_pulley: svg(`${ground}
+    <line x1="150" y1="20" x2="150" y2="55" stroke="${C.eq}" stroke-width="4"/><circle cx="150" cy="20" r="7" fill="${C.eq}"/>
+    <circle cx="110" cy="58" r="12" stroke="${C.fig}" stroke-width="7"/>
+    <line x1="110" y1="70" x2="110" y2="120" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="110" y1="120" x2="110" y2="160" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="110" y1="82" x2="148" y2="95" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="148" y1="55" x2="148" y2="118" stroke="${C.eq}" stroke-width="5"/>
+    <line x1="138" y1="118" x2="158" y2="118" stroke="${C.eq}" stroke-width="6"/>
+    ${arrow(175,90,175,135)}`),
+
+  triceps_testa: svg(`${ground}
+    <rect x="55" y="120" width="150" height="12" rx="4" fill="${C.seat}"/>
+    <circle cx="95" cy="106" r="12" stroke="${C.fig}" stroke-width="7"/>
+    <line x1="107" y1="110" x2="185" y2="116" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="95" y1="94" x2="70" y2="60" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="70" y1="60" x2="100" y2="60" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="100" y1="40" x2="100" y2="80" stroke="${C.eq}" stroke-width="6"/><circle cx="100" cy="60" r="8" fill="${C.eq}"/>
+    ${arrow(120,52,120,90)}`),
+
+  abdominal_infra: svg(`${ground}
+    <rect x="40" y="132" width="180" height="10" rx="4" fill="${C.seat}"/>
+    <circle cx="70" cy="118" r="12" stroke="${C.fig}" stroke-width="7"/>
+    <line x1="82" y1="122" x2="135" y2="126" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="135" y1="126" x2="155" y2="80" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="155" y1="80" x2="180" y2="60" stroke="${C.fig}" stroke-width="8"/>
+    ${arrow(195,110,178,68)}`),
+
+  puxada: svg(`
+    <line x1="60" y1="18" x2="200" y2="18" stroke="${C.eq}" stroke-width="6"/>
+    <circle cx="130" cy="60" r="12" stroke="${C.fig}" stroke-width="7"/>
+    <line x1="130" y1="72" x2="130" y2="120" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="130" y1="82" x2="80" y2="22" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="130" y1="82" x2="180" y2="22" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="118" y1="160" x2="130" y2="120" stroke="${C.fig}" stroke-width="8"/><line x1="130" y1="120" x2="146" y2="160" stroke="${C.fig}" stroke-width="8"/>
+    <rect x="110" y="150" width="40" height="10" rx="3" fill="${C.seat}"/>
+    ${arrow(210,40,210,90)}`),
+
+  remada: svg(`${ground}
+    <line x1="40" y1="160" x2="40" y2="118" stroke="${C.seat}" stroke-width="6"/><rect x="28" y="116" width="26" height="12" rx="3" fill="${C.seat}"/>
+    <circle cx="60" cy="74" r="12" stroke="${C.fig}" stroke-width="7"/>
+    <line x1="60" y1="86" x2="62" y2="118" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="62" y1="92" x2="150" y2="100" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="62" y1="118" x2="120" y2="128" stroke="${C.fig}" stroke-width="8"/><line x1="120" y1="128" x2="150" y2="150" stroke="${C.fig}" stroke-width="8"/>
+    <circle cx="152" cy="100" r="8" fill="${C.eq}"/><line x1="152" y1="100" x2="220" y2="120" stroke="${C.eq}" stroke-width="4"/>
+    ${arrow(120,96,86,96)}`),
+
+  rosca_polia: svg(`${ground}
+    <circle cx="110" cy="56" r="12" stroke="${C.fig}" stroke-width="7"/>
+    <line x1="110" y1="68" x2="110" y2="160" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="110" y1="82" x2="100" y2="118" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="100" y1="118" x2="135" y2="100" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="135" y1="100" x2="135" y2="160" stroke="${C.eq}" stroke-width="4" stroke-dasharray="3 6"/>
+    <line x1="125" y1="100" x2="145" y2="100" stroke="${C.eq}" stroke-width="6"/>
+    ${arrow(160,118,160,84)}`),
+
+  rosca_martelo: svg(`${ground}
+    <circle cx="130" cy="56" r="12" stroke="${C.fig}" stroke-width="7"/>
+    <line x1="130" y1="68" x2="130" y2="160" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="130" y1="82" x2="118" y2="118" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="118" y1="118" x2="100" y2="92" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="92" y1="86" x2="92" y2="100" stroke="${C.eq}" stroke-width="9"/>
+    ${arrow(72,108,72,76)}`),
+
+  lombar: svg(`${ground}
+    <rect x="40" y="132" width="180" height="10" rx="4" fill="${C.seat}"/>
+    <circle cx="80" cy="96" r="12" stroke="${C.fig}" stroke-width="7"/>
+    <line x1="90" y1="100" x2="150" y2="112" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="80" y1="100" x2="60" y2="130" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="150" y1="112" x2="200" y2="128" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="92" y1="98" x2="55" y2="66" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="150" y1="112" x2="195" y2="84" stroke="${C.fig}" stroke-width="8"/>
+    ${arrow(40,84,52,62)}${arrow(212,100,200,80)}`),
+
+  extensora: svg(`${ground}
+    <line x1="70" y1="160" x2="70" y2="110" stroke="${C.seat}" stroke-width="6"/><rect x="58" y="104" width="40" height="14" rx="3" fill="${C.seat}"/>
+    <circle cx="70" cy="64" r="12" stroke="${C.fig}" stroke-width="7"/>
+    <line x1="70" y1="76" x2="72" y2="106" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="72" y1="106" x2="120" y2="104" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="120" y1="104" x2="160" y2="78" stroke="${C.fig}" stroke-width="8"/>
+    <circle cx="162" cy="76" r="9" fill="${C.eq}"/>
+    ${arrow(150,118,178,86)}`),
+
+  flexora: svg(`${ground}
+    <circle cx="110" cy="50" r="12" stroke="${C.fig}" stroke-width="7"/>
+    <line x1="110" y1="62" x2="110" y2="116" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="110" y1="116" x2="110" y2="160" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="118" y1="116" x2="150" y2="98" stroke="${C.fig}" stroke-width="8"/>
+    <circle cx="152" cy="96" r="9" fill="${C.eq}"/>
+    <line x1="100" y1="55" x2="80" y2="80" stroke="${C.fig}" stroke-width="8"/>
+    ${arrow(168,116,150,86)}`),
+
+  desenvolvimento: svg(`${ground}
+    <line x1="110" y1="160" x2="110" y2="120" stroke="${C.seat}" stroke-width="6"/><rect x="96" y="118" width="28" height="12" rx="3" fill="${C.seat}"/>
+    <circle cx="110" cy="78" r="12" stroke="${C.fig}" stroke-width="7"/>
+    <line x1="110" y1="90" x2="110" y2="118" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="110" y1="96" x2="78" y2="58" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="110" y1="96" x2="142" y2="58" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="70" y1="50" x2="86" y2="50" stroke="${C.eq}" stroke-width="9"/><line x1="134" y1="50" x2="150" y2="50" stroke="${C.eq}" stroke-width="9"/>
+    ${arrow(165,72,165,40)}`),
+
+  elevacao_lateral: svg(`${ground}
+    <circle cx="120" cy="52" r="12" stroke="${C.fig}" stroke-width="7"/>
+    <line x1="120" y1="64" x2="120" y2="160" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="120" y1="80" x2="185" y2="74" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="120" y1="80" x2="92" y2="120" stroke="${C.fig}" stroke-width="8"/>
+    <circle cx="188" cy="74" r="8" fill="${C.eq}"/>
+    ${arrow(165,108,185,76)}`),
+
+  panturrilha: svg(`${ground}
+    <circle cx="120" cy="42" r="12" stroke="${C.fig}" stroke-width="7"/>
+    <line x1="120" y1="54" x2="120" y2="110" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="120" y1="110" x2="120" y2="150" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="120" y1="68" x2="150" y2="92" stroke="${C.fig}" stroke-width="8"/>
+    <path d="M112 150 q8 8 16 0" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="95" y1="150" x2="145" y2="150" stroke="${C.eq}" stroke-width="7"/>
+    ${arrow(170,120,170,78)}`),
+
+  esteira: svg(`${ground}
+    <rect x="60" y="138" width="150" height="14" rx="7" fill="${C.seat}"/>
+    <line x1="200" y1="138" x2="215" y2="80" stroke="${C.eq}" stroke-width="5"/><line x1="190" y1="90" x2="225" y2="90" stroke="${C.eq}" stroke-width="5"/>
+    <circle cx="120" cy="56" r="12" stroke="${C.fig}" stroke-width="7"/>
+    <line x1="122" y1="68" x2="128" y2="104" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="128" y1="104" x2="100" y2="135" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="128" y1="104" x2="158" y2="130" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="125" y1="80" x2="95" y2="70" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="125" y1="80" x2="155" y2="98" stroke="${C.fig}" stroke-width="8"/>
+    ${arrow(70,118,40,118)}`),
+
+  bike: svg(`${ground}
+    <circle cx="95" cy="135" r="22" stroke="${C.eq}" stroke-width="5"/><circle cx="175" cy="135" r="14" stroke="${C.eq}" stroke-width="5"/>
+    <line x1="95" y1="135" x2="140" y2="95" stroke="${C.eq}" stroke-width="5"/><line x1="140" y1="95" x2="175" y2="135" stroke="${C.eq}" stroke-width="5"/>
+    <line x1="140" y1="95" x2="135" y2="55" stroke="${C.eq}" stroke-width="5"/>
+    <circle cx="118" cy="48" r="12" stroke="${C.fig}" stroke-width="7"/>
+    <line x1="120" y1="60" x2="135" y2="95" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="135" y1="95" x2="110" y2="120" stroke="${C.fig}" stroke-width="8"/>
+    <line x1="124" y1="70" x2="135" y2="58" stroke="${C.fig}" stroke-width="8"/>
+    ${arrow(95,135,95,135)}`),
+
+  circuito: svg(`${ground}
+    <circle cx="130" cy="46" r="13" stroke="${C.ac}" stroke-width="7"/>
+    <line x1="130" y1="59" x2="130" y2="108" stroke="${C.ac}" stroke-width="8"/>
+    <line x1="130" y1="70" x2="92" y2="44" stroke="${C.ac}" stroke-width="8"/>
+    <line x1="130" y1="70" x2="168" y2="44" stroke="${C.ac}" stroke-width="8"/>
+    <line x1="130" y1="108" x2="100" y2="150" stroke="${C.ac}" stroke-width="8"/>
+    <line x1="130" y1="108" x2="160" y2="150" stroke="${C.ac}" stroke-width="8"/>
+    <path d="M70 40 a6 6 0 0 1 12 0" stroke="${C.ac}" stroke-width="5"/><path d="M178 40 a6 6 0 0 1 12 0" stroke="${C.ac}" stroke-width="5"/>`),
+};
+
+/* ================= EXERCISE LIBRARY ================= */
+const FAILURE="Leve a última série até a falha muscular, mantendo a postura correta.";
+const A=[
+ {key:"supino",nome:"Supino Sentado na Máquina",foco:"Peitoral",art:"supino",
+  steps:["Ajuste o banco para que as alças fiquem na linha do meio do peito.","Apoie bem as costas e segure as pegadas centrais da estação.","Empurre as alças para frente até quase esticar os braços, sem travar o cotovelo.","Volte devagar controlando o peso. 3 séries de 12 a 15.",FAILURE]},
+ {key:"pecdeck",nome:"Pec Deck / Voador",foco:"Peito (isolamento)",art:"pecdeck",
+  steps:["Sente com as costas no apoio e segure as alças com os braços abertos.","Una os braços à frente fazendo um arco, apertando o peito no fim.","Abra devagar até sentir o alongamento, sem deixar o peso bater.","3 séries de 12 a 15.",FAILURE]},
+ {key:"triceps_pulley",nome:"Tríceps Pulley / Pulldown",foco:"Tríceps",art:"triceps_pulley",
+  steps:["Na polia alta, segure a barra reta ou o triângulo.","Cole os cotovelos ao corpo — só os antebraços se movem.","Empurre a barra para baixo até esticar os braços.","Suba controlando. 3 séries de 12 a 15.",FAILURE]},
+ {key:"triceps_testa",nome:"Tríceps Testa na Polia Baixa",foco:"Tríceps (cabeça longa)",art:"triceps_testa",
+  steps:["Deitado de costas para a máquina, segure o cabo da polia baixa.","Puxe por trás da cabeça estendendo os cotovelos para cima.","Mantenha os cotovelos apontados para o teto, parados.","Volte devagar. 3 séries de 12 a 15.",FAILURE]},
+ {key:"abdominal_infra",nome:"Abdominal Infra",foco:"Abdômen inferior",art:"abdominal_infra",series:"4",reps:"20",
+  steps:["Deite no colchonete com as pernas estendidas.","Eleve as pernas trazendo os joelhos em direção ao peito.","Desça devagar sem deixar os pés tocarem o chão.","4 séries de 20 repetições."]},
+];
+const B=[
+ {key:"puxada",nome:"Puxada Alta Aberta",foco:"Costas (dorsal)",art:"puxada",
+  steps:["Pegada aberta na barra grande da polia superior.","Puxe a barra até a altura do queixo, levando os cotovelos para baixo.","Aperte as costas no fim do movimento.","Suba devagar alongando. 3 séries de 12 a 15.",FAILURE]},
+ {key:"remada",nome:"Remada Sentada",foco:"Costas (meio)",art:"remada",
+  steps:["Pés apoiados na base, segure a barra menor da polia inferior.","Puxe em direção ao abdômen mantendo a coluna ereta.","Junte as escápulas ao trazer o peso.","Volte controlando. 3 séries de 12 a 15.",FAILURE]},
+ {key:"rosca_polia",nome:"Rosca Bíceps na Polia Baixa",foco:"Bíceps",art:"rosca_polia",
+  steps:["De pé, segure a barra curta na polia baixa.","Cole os cotovelos ao tronco e flexione subindo a barra.","Aperte o bíceps no topo.","Desça devagar. 3 séries de 12 a 15.",FAILURE]},
+ {key:"rosca_martelo",nome:"Rosca Inversa / Martelo na Polia",foco:"Antebraço e pegada",art:"rosca_martelo",
+  steps:["Segure a barra com pegada neutra (martelo) ou pronada (inversa).","Suba flexionando os cotovelos, punhos firmes.","Desça controlando para fortalecer o antebraço.","3 séries de 12 a 15.",FAILURE]},
+ {key:"lombar",nome:"Extensão de Lombar / Perdigueiro",foco:"Lombar e estabilidade",art:"lombar",series:"4",reps:"15",
+  steps:["Em quatro apoios no colchonete (posição de perdigueiro).","Estenda o braço direito e a perna esquerda ao mesmo tempo.","Segure 1 segundo e troque o lado.","4 séries de 15 — protege a postura."]},
+];
+const Cx=[
+ {key:"extensora",nome:"Extensora de Pernas",foco:"Quadríceps",art:"extensora",
+  steps:["Sente na estação com o rolo apoiado sobre os tornozelos.","Levante os pés estendendo os joelhos por completo.","Segure 1 segundo no topo.","Desça devagar. 3 séries de 12 a 15.",FAILURE]},
+ {key:"flexora",nome:"Flexora em Pé",foco:"Posterior de coxa",art:"flexora",
+  steps:["De frente para a máquina, calcanhar sob o rolo.","Puxe o calcanhar em direção ao glúteo flexionando o joelho.","Contraia a parte de trás da coxa no topo.","Volte controlando. 3 séries de 12 a 15 em cada perna.",FAILURE]},
+ {key:"desenvolvimento",nome:"Desenvolvimento de Ombros",foco:"Ombros",art:"desenvolvimento",
+  steps:["Use a pegada vertical da máquina (ou polia baixa adaptada).","Empurre para cima até quase esticar os braços.","Não trave os cotovelos no topo.","Desça devagar. 3 séries de 12 a 15.",FAILURE]},
+ {key:"elevacao_lateral",nome:"Elevação Lateral na Polia Baixa",foco:"Ombro lateral",art:"elevacao_lateral",
+  steps:["De lado para a máquina, pegue o cabo cruzando o corpo.","Eleve o braço para o lado até a altura do ombro.","Cotovelo levemente flexionado, sem balançar o corpo.","Desça devagar. 3 séries de 12 a 15 cada lado.",FAILURE]},
+ {key:"panturrilha",nome:"Panturrilha em Pé",foco:"Panturrilha",art:"panturrilha",series:"4",reps:"20",
+  steps:["Em pé, segure na estação para equilíbrio.","Suba na ponta dos pés o máximo possível.","Segure 1 segundo no topo, contraindo a panturrilha.","Desça devagar. 4 séries de 20."]},
+];
+
+/* ===== Cardio ===== */
+const CARDIO_ESTEIRA={key:"cardio",nome:"Esteira — HIIT",foco:"Cardio",art:"esteira",series:"20",reps:"min",unit:true,
+  steps:["5 min de caminhada leve para transição.","Bloco HIIT (15 min): 1 min de corrida/caminhada rápida com inclinação máxima.","Em seguida 1 min de caminhada lenta de recuperação.","Repita essa sequência 7 vezes."]};
+const CARDIO_BIKE={key:"cardio",nome:"Bike — HIIT",foco:"Cardio",art:"bike",series:"20",reps:"min",unit:true,
+  steps:["5 min pedalando em ritmo constante.","Bloco HIIT (15 min): 45 s com carga alta e máxima velocidade (sprint).","Depois 1 min e 15 s leve, sem carga, para recuperar o fôlego.","Repita a sequência 7 a 8 vezes."]};
+const CIRCUITO={key:"cardio",nome:"Circuito Queima Total",foco:"Desafio extremo",art:"circuito",series:"4",reps:"voltas",unit:true,
+  steps:["30 s de polichinelo.","1 min de corrida na esteira em ritmo forte.","1 min de bike com carga máxima.","30 s de abdominal remador no colchonete.","Descanse 1 min e repita o circuito — 4 voltas no total."]};
+
+/* ================= DAYS ================= */
+const DAYS=[
+ {code:"seg",label:"Segunda",treino:"A",letra:"A",titulo:"Peito · Tríceps · Abdômen",ex:A,cardio:CARDIO_ESTEIRA},
+ {code:"ter",label:"Terça",treino:"B",letra:"B",titulo:"Costas · Bíceps · Lombar",ex:B,cardio:CARDIO_BIKE},
+ {code:"qua",label:"Quarta",treino:"C",letra:"C",titulo:"Pernas · Ombros",ex:Cx,cardio:CARDIO_ESTEIRA},
+ {code:"qui",label:"Quinta",treino:"A",letra:"A",titulo:"Peito · Tríceps · Abdômen",ex:A,cardio:CARDIO_BIKE},
+ {code:"sex",label:"Sexta",treino:"B+",letra:"B+",titulo:"Grandes grupos · Queima total",ex:B,cardio:CIRCUITO},
+];
+function allIds(d){return [...d.ex.map(e=>d.code+"-"+e.key), d.code+"-cardio"];}
+
+/* ================= STORAGE (reset semanal) ================= */
+const KEY="meu_treino_v1";
+function weekId(){const t=new Date();const d=new Date(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()));
+  const day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-day);
+  const ys=new Date(Date.UTC(d.getUTCFullYear(),0,1));
+  const w=Math.ceil((((d-ys)/86400000)+1)/7);return d.getUTCFullYear()+"-W"+w;}
+let store={week:weekId(),done:{}};
+try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);
+  store = (p.week===weekId())?p:{week:weekId(),done:{}};}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+const isDone=id=>!!store.done[id];
+function toggle(id){if(store.done[id])delete store.done[id];else store.done[id]=1;save();}
+
+/* ================= NAV ================= */
+let cur={day:null,ex:null};
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');document.getElementById('app').scrollTop=0;
+  const sc=document.getElementById(id);sc.scrollTop=0;}
+
+/* ===== render week ===== */
+function renderWeek(){
+  let wd=0,wt=0;
+  const list=document.getElementById('daylist');list.innerHTML='';
+  DAYS.forEach(d=>{
+    const ids=allIds(d);const done=ids.filter(isDone).length;const tot=ids.length;
+    wd+=done;wt+=tot;const pct=Math.round(done/tot*100);const full=done===tot;
+    const card=document.createElement('button');
+    card.className='daycard'+(full?' done':'');
+    card.innerHTML=`
+      <div class="badge"><div class="t">TREINO</div><div class="l disp">${d.letra}</div></div>
+      <div class="dc-main"><div class="d">${d.label}</div><div class="s">${d.titulo}</div>
+        <div class="mini"><i style="width:${pct}%"></i></div></div>
+      <div class="dc-count"><b>${done}</b>/${tot}</div>`;
+    card.onclick=()=>openDay(d.code);
+    list.appendChild(card);
+  });
+  document.getElementById('weekDone').firstChild.nodeValue=wd;
+  document.getElementById('weekTotal').textContent='/'+wt;
+  const wpct=Math.round(wd/wt*100);
+  document.getElementById('weekPct').textContent=wpct+'% da semana';
+  const bar=document.getElementById('weekBar');bar.querySelector('i').style.width=wpct+'%';
+  bar.classList.toggle('full',wd===wt);
+}
+
+/* ===== render day ===== */
+function openDay(code){cur.day=code;const d=DAYS.find(x=>x.code===code);
+  document.getElementById('dayKicker').textContent='Treino '+d.treino;
+  document.getElementById('dayName').textContent=d.label;
+  document.getElementById('daySub').textContent=d.titulo;
+  const ul=document.getElementById('exlist');ul.innerHTML='';
+  d.ex.forEach(e=>ul.appendChild(exRow(d,e)));
+  const cl=document.getElementById('cardiolist');cl.innerHTML='';
+  cl.appendChild(exRow(d,d.cardio));
+  show('s-day');
+}
+function exRow(d,e){
+  const id=d.code+'-'+e.key;const done=isDone(id);
+  const meta=e.unit?`${e.steps.length} etapas`:`${e.series||'3'} × ${e.reps||'12–15'} reps`;
+  const row=document.createElement('button');
+  row.className='exrow'+(done?' done':'');
+  row.innerHTML=`
+    <span class="check" data-check><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
+    <span class="ex-thumb">${ART[e.art]}</span>
+    <span class="ex-main"><span class="n">${e.nome}</span><span class="m">${e.foco} · ${meta}</span></span>
+    <span class="chev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>`;
+  row.querySelector('[data-check]').addEventListener('click',ev=>{
+    ev.stopPropagation();toggle(id);row.classList.toggle('done');
+  });
+  row.addEventListener('click',()=>openEx(d.code,e.key));
+  return row;
+}
+
+/* ===== render exercise ===== */
+function findEx(code,key){const d=DAYS.find(x=>x.code===code);
+  if(key==='cardio')return d.cardio;return d.ex.find(e=>e.key===key);}
+function openEx(code,key){cur.day=code;cur.ex=key;
+  const d=DAYS.find(x=>x.code===code);const e=findEx(code,key);const id=code+'-'+key;
+  document.getElementById('exArt').innerHTML=ART[e.art];
+  document.getElementById('exKicker').textContent=e.foco+' · '+d.label;
+  document.getElementById('exName').textContent=e.nome;
+  document.getElementById('exSeries').textContent=e.series||'3';
+  document.getElementById('exReps').textContent=e.reps||'12–15';
+  const ol=document.getElementById('exSteps');ol.innerHTML='';
+  e.steps.forEach(s=>{const li=document.createElement('li');
+    if(s===FAILURE)li.className='warn';li.textContent=s;ol.appendChild(li);});
+  paintCta(isDone(id));show('s-ex');
+}
+function paintCta(done){const cta=document.getElementById('exCta');
+  cta.classList.toggle('done',done);
+  cta.querySelector('span').textContent=done?'Feito! Toque para desmarcar':'Marcar como feito';}
+document.getElementById('exCta').addEventListener('click',()=>{
+  const id=cur.day+'-'+cur.ex;toggle(id);paintCta(isDone(id));});
+
+/* ===== back buttons ===== */
+document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>{
+  const to=b.getAttribute('data-back');
+  if(to==='week'){renderWeek();show('s-week');}
+  else if(to==='day'){openDay(cur.day);show('s-day');}
+}));
+
+/* ===== reset ===== */
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  if(confirm('Zerar todos os checks desta semana?')){store={week:weekId(),done:{}};save();renderWeek();}
+});
+
+renderWeek();
+</script>
+</body>
+</html>
