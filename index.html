@@ -127,9 +127,21 @@ button{font-family:inherit;border:none;background:none;color:inherit;cursor:poin
 /* ---- screen 3: exercise ---- */
 .ex-illu{margin:4px 20px 0;background:var(--surface);border:1px solid var(--line);border-radius:22px;
   padding:14px;box-shadow:var(--shadow)}
-.ex-illu .frame{background:var(--surface-2);border-radius:14px;aspect-ratio:13/9;
-  display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ex-illu .frame{background:#000;border-radius:14px;aspect-ratio:16/9;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.ex-illu .frame.svgmode{background:var(--surface-2);aspect-ratio:13/9}
+.ex-illu .frame.vert{aspect-ratio:9/16;max-height:60vh;max-width:74%;margin:0 auto}
 .ex-illu .frame svg{width:90%;height:90%}
+.ex-illu .frame iframe{width:100%;height:100%;border:0;display:block}
+.ex-illu .frame a.ytlink{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.ex-illu .frame a.ytlink img{width:100%;height:100%;object-fit:cover;display:block}
+.ex-illu .frame .play{position:absolute;width:66px;height:66px;border-radius:50%;
+  background:rgba(255,75,51,.95);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 20px rgba(0,0,0,.45);transition:transform .15s}
+.ex-illu .frame a.ytlink:active .play{transform:scale(.92)}
+.ex-illu .frame .play svg{width:28px;height:28px;margin-left:3px}
+.ex-illu .frame .yt-tag{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.7);
+  color:#fff;font-size:11px;font-weight:700;padding:4px 9px;border-radius:7px;letter-spacing:.3px}
 .ex-illu .cap{text-align:center;color:var(--faint);font-size:11px;font-weight:600;
   letter-spacing:.5px;margin-top:10px;text-transform:uppercase}
 .ex-detail{padding:20px 24px 0}
@@ -438,11 +450,11 @@ const Cx=[
 ];
 
 /* ===== Cardio ===== */
-const CARDIO_ESTEIRA={key:"cardio",nome:"Esteira — HIIT",foco:"Cardio",art:"esteira",series:"20",reps:"min",unit:true,
+const CARDIO_ESTEIRA={key:"cardio",nome:"Esteira — HIIT",foco:"Cardio",art:"esteira",series:"20",reps:"min",unit:true,video:"bhmSvzaKMm4",
   steps:["5 min de caminhada leve para transição.","Bloco HIIT (15 min): 1 min de corrida/caminhada rápida com inclinação máxima.","Em seguida 1 min de caminhada lenta de recuperação.","Repita essa sequência 7 vezes."]};
-const CARDIO_BIKE={key:"cardio",nome:"Bike — HIIT",foco:"Cardio",art:"bike",series:"20",reps:"min",unit:true,
+const CARDIO_BIKE={key:"cardio",nome:"Bike — HIIT",foco:"Cardio",art:"bike",series:"20",reps:"min",unit:true,video:"leutJs1-AEU",
   steps:["5 min pedalando em ritmo constante.","Bloco HIIT (15 min): 45 s com carga alta e máxima velocidade (sprint).","Depois 1 min e 15 s leve, sem carga, para recuperar o fôlego.","Repita a sequência 7 a 8 vezes."]};
-const CIRCUITO={key:"cardio",nome:"Circuito Queima Total",foco:"Desafio extremo",art:"circuito",series:"4",reps:"voltas",unit:true,
+const CIRCUITO={key:"cardio",nome:"Circuito Queima Total",foco:"Desafio extremo",art:"circuito",series:"4",reps:"voltas",unit:true,video:"2ephPjg2CZs",vert:true,
   steps:["30 s de polichinelo.","1 min de corrida na esteira em ritmo forte.","1 min de bike com carga máxima.","30 s de abdominal remador no colchonete.","Descanse 1 min e repita o circuito — 4 voltas no total."]};
 
 /* ================= DAYS ================= */
@@ -454,6 +466,19 @@ const DAYS=[
  {code:"sex",label:"Sexta",treino:"B+",letra:"B+",titulo:"Grandes grupos · Queima total",ex:B,cardio:CIRCUITO},
 ];
 function allIds(d){return [...d.ex.map(e=>d.code+"-"+e.key), d.code+"-cardio"];}
+
+/* ===== vídeos YouTube por exercício ===== */
+const VID={
+ supino:"M4Iagnqx4cg",pecdeck:"cZ75YmWYTgQ",triceps_pulley:"G4H4Z8l4gP4",
+ triceps_testa:"RE-MNWQOcSY",abdominal_infra:"2MiR_t550WE",
+ puxada:"mPmfwbc_svw",remada:"E0MwbM45iwo",rosca_polia:"kUZ2RrGp5e8",
+ rosca_martelo:"b57Wyr7c1Xk",lombar:"5Uud3Y_uER4",
+ extensora:"A1Cah1KDAlo",flexora:"Mzdr5hefcXg",desenvolvimento:"xxr4_cPZfF0",
+ elevacao_lateral:"3vbYw9xklBc",panturrilha:"PNLdWhbgxkU"
+};
+const VERT=new Set(["rosca_polia","rosca_martelo","lombar"]); /* Shorts */
+function getVideo(e){const id=e.video||VID[e.key];if(!id)return null;
+  return {id,vert:!!e.vert||VERT.has(e.key)};}
 
 /* ================= STORAGE (reset semanal) ================= */
 const KEY="meu_treino_v1";
@@ -500,7 +525,7 @@ function renderWeek(){
 }
 
 /* ===== render day ===== */
-function openDay(code){cur.day=code;const d=DAYS.find(x=>x.code===code);
+function openDay(code,push){cur.day=code;const d=DAYS.find(x=>x.code===code);
   document.getElementById('dayKicker').textContent='Treino '+d.treino;
   document.getElementById('dayName').textContent=d.label;
   document.getElementById('daySub').textContent=d.titulo;
@@ -508,6 +533,7 @@ function openDay(code){cur.day=code;const d=DAYS.find(x=>x.code===code);
   d.ex.forEach(e=>ul.appendChild(exRow(d,e)));
   const cl=document.getElementById('cardiolist');cl.innerHTML='';
   cl.appendChild(exRow(d,d.cardio));
+  if(push!==false)history.pushState({s:'day',day:code},'');
   show('s-day');
 }
 function exRow(d,e){
@@ -530,9 +556,19 @@ function exRow(d,e){
 /* ===== render exercise ===== */
 function findEx(code,key){const d=DAYS.find(x=>x.code===code);
   if(key==='cardio')return d.cardio;return d.ex.find(e=>e.key===key);}
-function openEx(code,key){cur.day=code;cur.ex=key;
+function openEx(code,key,push){cur.day=code;cur.ex=key;
   const d=DAYS.find(x=>x.code===code);const e=findEx(code,key);const id=code+'-'+key;
-  document.getElementById('exArt').innerHTML=ART[e.art];
+  const fr=document.getElementById('exArt');const v=getVideo(e);
+  fr.classList.toggle('vert',!!(v&&v.vert));
+  fr.classList.toggle('svgmode',!v);
+  fr.innerHTML = v
+    ? `<a class="ytlink" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener" aria-label="Assistir ${e.nome} no YouTube">
+         <img src="https://img.youtube.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.display='none'">
+         <span class="play"><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>
+         <span class="yt-tag">YouTube</span>
+       </a>`
+    : ART[e.art];
+  document.querySelector('.ex-illu .cap').textContent = v?'Toque para assistir no YouTube':'Como executar';
   document.getElementById('exKicker').textContent=e.foco+' · '+d.label;
   document.getElementById('exName').textContent=e.nome;
   document.getElementById('exSeries').textContent=e.series||'3';
@@ -540,7 +576,9 @@ function openEx(code,key){cur.day=code;cur.ex=key;
   const ol=document.getElementById('exSteps');ol.innerHTML='';
   e.steps.forEach(s=>{const li=document.createElement('li');
     if(s===FAILURE)li.className='warn';li.textContent=s;ol.appendChild(li);});
-  paintCta(isDone(id));show('s-ex');
+  paintCta(isDone(id));
+  if(push!==false)history.pushState({s:'ex',day:code,ex:key},'');
+  show('s-ex');
 }
 function paintCta(done){const cta=document.getElementById('exCta');
   cta.classList.toggle('done',done);
@@ -548,12 +586,17 @@ function paintCta(done){const cta=document.getElementById('exCta');
 document.getElementById('exCta').addEventListener('click',()=>{
   const id=cur.day+'-'+cur.ex;toggle(id);paintCta(isDone(id));});
 
-/* ===== back buttons ===== */
-document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>{
-  const to=b.getAttribute('data-back');
-  if(to==='week'){renderWeek();show('s-week');}
-  else if(to==='day'){openDay(cur.day);show('s-day');}
-}));
+/* ===== navegação / histórico (botão voltar do celular) ===== */
+document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>history.back()));
+
+function renderState(st){
+  document.getElementById('exArt').innerHTML='';/* para o vídeo */
+  if(!st||st.s==='week'){renderWeek();show('s-week');}
+  else if(st.s==='day'){openDay(st.day,false);}
+  else if(st.s==='ex'){openEx(st.day,st.ex,false);}
+}
+window.addEventListener('popstate',e=>renderState(e.state));
+history.replaceState({s:'week'},'');
 
 /* ===== reset ===== */
 document.getElementById('resetBtn').addEventListener('click',()=>{
